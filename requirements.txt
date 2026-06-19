@@ -1,0 +1,24 @@
+# FictionCast - Python Dependencies
+# Install with: pip install -r requirements.txt
+
+# --- Core ---
+PyMuPDF>=1.25.0              # PDF text extraction (import as `pymupdf`)
+ebooklib>=0.18               # EPUB text extraction
+beautifulsoup4>=4.12.0       # HTML parsing for EPUB content
+lxml>=5.0.0                  # XML parser backend for BeautifulSoup
+
+# --- AI APIs ---
+openai>=1.70.0               # GPT-4o + DALL-E 3 + TTS APIs (v2 SDK)
+
+# --- Configuration ---
+python-dotenv>=1.0.1         # .env file loading
+pyyaml>=6.0.1                # YAML config parsing
+
+# --- CLI & Display ---
+rich>=13.0                   # Beautiful CLI output, progress bars, panels
+tqdm>=4.66                   # Progress bars (pipeline stages)
+
+# --- Phase 2 ---
+gradio>=5.5.0,<6.0           # Review UI
+Pillow>=10.0.0               # Image manipulation
+ffmpeg-python>=0.2.0         # FFmpeg wrapper for video assembly

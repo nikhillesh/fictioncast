@@ -1,0 +1,32 @@
+# FictionCast — .gitattributes
+# Ensure consistent line endings across platforms
+
+# Default: normalize to LF in repo, checkout as-is on Windows
+* text=auto
+
+# Python source: always LF
+*.py text eol=lf
+
+# Config / docs: always LF
+*.yaml  text eol=lf
+*.yml   text eol=lf
+*.md    text eol=lf
+*.txt   text eol=lf
+*.json  text eol=lf
+*.toml  text eol=lf
+*.cfg   text eol=lf
+
+# Shell scripts: always LF
+*.sh text eol=lf
+
+# Binary — never touch
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.mp3  binary
+*.mp4  binary
+*.wav  binary
+*.pdf  binary
+*.epub binary
+*.docx binary

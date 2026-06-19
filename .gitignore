@@ -1,0 +1,99 @@
+# =============================================================================
+# FictionCast — .gitignore
+# =============================================================================
+
+# ── API keys & secrets ────────────────────────────────────────────────────────
+.env
+*.key
+secrets.yaml
+
+# ── Python runtime ────────────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+pip-wheel-metadata/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# ── Generated project output (books processed by the pipeline) ────────────────
+projects/**
+# Keep the placeholder so the folder itself is tracked
+!projects/.gitkeep
+
+# ── Uploaded / input books ────────────────────────────────────────────────────
+books/
+*.pdf
+*.epub
+# Keep sample story for demo purposes
+!sample_story.txt
+
+# ── Audio / video output ──────────────────────────────────────────────────────
+ambient_library/
+*.mp3
+*.wav
+*.mp4
+*.m4a
+*.ogg
+*.flac
+
+# ── Generated / temporary images ─────────────────────────────────────────────
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+# Uncomment if you want to commit design assets stored under assets/:
+# !assets/**/*.png
+
+# ── Old design / planning docs (keep .md, exclude binary Word docs) ───────────
+*.docx
+*.doc
+*.xlsx
+*.pptx
+implementation plan-1.txt
+implementation_plan-phase-2.md
+implementation_plan-phase-3.md
+walkthrough-phase-1.md
+walkthrough-phase-3.md
+
+# ── Scratch / test one-offs ───────────────────────────────────────────────────
+test_out.mp4
+test_scale.py
+test_zoom.py
+create_dummy_audio.py
+
+# ── OS artifacts ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ── IDE / Editor ─────────────────────────────────────────────────────────────
+.vscode/settings.json
+.vscode/launch.json
+.idea/
+*.suo
+*.user
+*.swp
+*~
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── ffmpeg temp files ─────────────────────────────────────────────────────────
+stage_7_temp/

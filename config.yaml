@@ -1,0 +1,63 @@
+# ============================================================================
+# FictionCast — Default Configuration
+# ============================================================================
+# This file contains global defaults for the pipeline.
+# Per-book overrides can be placed in: projects/<book>/config.yaml
+# CLI flags (--mock, --stage, etc.) override everything.
+# ============================================================================
+
+# --- Pipeline Mode ---
+# When true, the pipeline uses mock AI responses (no API key needed).
+# Set to false and configure your .env file to use real APIs.
+mock_mode: true
+
+# --- LLM Settings (Scene Splitting & Image Prompting) ---
+llm:
+  provider: openai           # openai | mock
+  model: gpt-4o              # GPT model for scene splitting and prompt generation
+  temperature: 0.3           # Lower = more deterministic scene detection
+  max_retries: 3             # Retry count on API failure
+
+# --- Scene Splitting ---
+scene:
+  granularity: fine        # fine | medium | coarse
+  # fine:   ~300-500 words per scene (more images, more variety)
+  # medium: ~500-800 words per scene (balanced)
+  # coarse: ~800-1500 words per scene (fewer images, faster processing)
+
+# --- Text-to-Speech ---
+tts:
+  provider: openai           # openai | mock
+  model: tts-1-hd            # tts-1 (fast, cheaper) | tts-1-hd (higher quality)
+  voice: onyx                # alloy | echo | fable | onyx | nova | shimmer
+  speed: 1.0                 # 0.25 to 4.0 — narration speed multiplier
+  output_format: mp3         # mp3 | opus | aac | flac
+
+# --- Image Generation (Phase 2) ---
+image:
+  provider: dalle3           # dalle3 | sdxl | mock
+  size: 1024x1024            # 1024x1024 | 1024x1792 | 1792x1024
+  quality: hd                # standard | hd
+  style_profile: "cinematic, dramatic lighting, highly detailed, 4K"
+
+# --- Character Bible (Phase 2) ---
+# Define once per book — appended to every image prompt for consistency.
+# Override in per-book config.yaml.
+characters: {}
+  # example:
+  # kael:
+  #   description: "tall human male, short black hair, green eyes, leather armor, scar on left cheek"
+  #   negative_prompt: "no glasses, not blonde"
+
+# --- Output Settings ---
+output:
+  projects_dir: projects     # Root folder for all book projects
+  video_resolution: 1920x1080
+  video_fps: 30
+  video_codec: libx264
+  audio_codec: aac
+  audio_bitrate: 192k
+  crf_quality: 18            # 0-51, lower = higher quality, 18 = near-lossless
+
+# --- Logging ---
+log_level: INFO              # DEBUG | INFO | WARNING | ERROR

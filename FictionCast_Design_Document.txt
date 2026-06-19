@@ -1,0 +1,301 @@
+FictionCast
+Automated Audiobook Video Generator
+Software Design Document  ·  v1.0  ·  May 2026
+Personal Use Edition  |  Python Stack
+
+Table of Contents
+
+1.  Project Overview & Goals	3
+2.  System Architecture	4
+3.  Pipeline: Step-by-Step Breakdown	5
+4.  AI Tools & Technology Stack	7
+5.  Scene Splitting — Deep Dive	9
+6.  Image Generation — Deep Dive	10
+7.  Text-to-Speech — Deep Dive	11
+8.  Video Assembly	12
+9.  Cost Analysis: Free vs Paid APIs	13
+10.  Self-Hosted vs Cloud Deployment	17
+11.  Recommended Stack (Decision)	19
+12.  Development Roadmap	20
+13.  Risks & Mitigations	21
+
+1. Project Overview & Goals
+
+What is FictionCast?
+FictionCast is a personal Python application that converts a fiction PDF ebook into a high-quality audiobook video (MP4). Inspired by manhua/manhwa recap videos on YouTube, it combines three AI disciplines — natural language understanding, image generation, and text-to-speech — into a single automated pipeline.
+
+Core Concept
+Input: A fiction PDF ebook (novella or full novel, up to ~500 pages)
+Output: A 1080p MP4 video where:
+Each scene in the book is represented by one AI-generated image
+An AI narrator reads the scene text aloud as audio
+The image stays on screen for the duration of the narration
+Scenes transition smoothly to create a flowing audiobook experience
+
+Design Principles
+Quality First — speed is never a constraint; quality always wins
+Human in the Loop — user approves every scene image before assembly
+Character Consistency — user controls image style and character appearance across scenes
+Personal Use — no publishing, no copyright concerns; verbatim text is fine
+Modular — each pipeline stage is swappable independently
+
+
+2. System Architecture
+
+FictionCast follows a linear pipeline architecture with an interactive review checkpoint before final video assembly. Each stage writes its outputs to disk so the pipeline can be paused, resumed, or re-run from any stage.
+
+High-Level Architecture
+
+
+Data Flow
+All intermediate files are stored in a structured project folder named after the book. This means you can stop at any stage and resume later without re-running earlier (expensive) stages.
+
+
+3. Pipeline: Step-by-Step Breakdown
+
+Stage 1 — PDF Ingestion
+The PDF ebook is loaded and all text is extracted while preserving paragraph structure. Chapter headings are detected and tagged for use in scene splitting.
+Library: PyMuPDF (fitz) — best quality text extraction from PDFs
+Handles: multi-column layouts, hyphenation, headers/footers stripping
+Output: Clean UTF-8 text with chapter markers
+
+Stage 2 — Text Cleaning & Structuring
+Raw extracted text often contains artifacts: page numbers, running headers, OCR noise. This stage normalises the text into clean prose paragraphs tagged with metadata.
+Removes: page numbers, headers/footers, double spaces, hyphenation artifacts
+Detects: chapter boundaries, dialogue vs. narration blocks
+Output: JSON with chapters, paragraphs, and dialogue flags
+
+Stage 3 — AI Scene Splitting
+An LLM reads the structured text and divides it into discrete scenes. A scene is defined as: a continuous block of narrative taking place in the same location, time, and with the same characters. Scene changes occur when any of these change.
+Model: GPT-4o or Claude 3.5 Sonnet (configurable)
+Prompt: Instructs the LLM to identify scene boundaries and output scene metadata
+Metadata per scene: title, location, characters present, mood, time of day, key visual elements
+Output: scenes.json with scene index, text, and visual metadata
+
+Stage 4 — TTS Narration Generation
+Each scene's text is sent to a TTS engine which returns a high-quality narration audio file. Scenes are processed sequentially to respect API rate limits.
+Each scene becomes one .mp3 file
+Audio duration is used to calculate how long each image stays on screen
+Optional: multiple voices for dialogue vs. narration (see Section 7)
+
+Stage 5 — Image Prompt Generation
+An LLM transforms each scene's visual metadata (from Stage 3) into an optimised image generation prompt. The user provides a style template (e.g. 'oil painting, dark fantasy, cinematic') once at setup, and it is injected into every prompt automatically.
+Style template: set once per book — ensures visual consistency
+Character descriptions: defined once and appended to every scene prompt
+Prompt includes: location, lighting, mood, characters, action, style
+
+Stage 6 — Image Generation with Review Loop
+This is the most interactive stage. For each scene, the system:
+Generates an image from the prompt
+Displays the image to you in a simple review UI
+Shows the prompt used alongside the scene text
+Offers options: Approve / Edit Prompt & Regenerate / Change Style / Skip
+Saves approved images to the approved/ folder
+Moves to the next scene only after approval
+
+
+Stage 7 — Video Assembly
+FFmpeg combines each approved image with its corresponding audio file into a video clip. All clips are concatenated in order to produce the final MP4.
+Each clip: static image displayed for the duration of its audio track
+Optional: Ken Burns effect (slow pan/zoom) for visual interest
+Optional: Fade transitions between scenes
+Output: 1080p MP4 @ 30fps
+
+4. AI Tools & Technology Stack
+
+Full Python Stack Overview
+
+
+Key Libraries (pip install)
+
+
+5. Scene Splitting — Deep Dive
+
+How AI Scene Detection Works
+The LLM is given chunks of the book (typically one chapter at a time to fit within context limits) and asked to identify scene boundaries. The prompt instructs it to flag transitions in: physical location, time of day, characters present, narrative perspective, and major action shifts.
+
+Estimated Scene Counts
+
+
+
+Scene JSON Structure
+
+
+6. Image Generation — Deep Dive
+
+Flexible Style System
+Before processing a book, you define a Style Profile in the config. This profile is injected into every image prompt, ensuring all 80–200 images share the same visual DNA.
+
+
+Character Consistency Strategy
+Maintaining consistent character appearance across 80–200 images is the hardest problem in this pipeline. The review loop is your primary tool, but here are additional strategies:
+Character Bible: Define each major character once in a JSON file (hair, eyes, clothing, build, distinguishing features). These descriptions are automatically appended to every prompt featuring that character.
+Negative Prompts: Use negative prompts to exclude unwanted features (e.g. 'no glasses, not blonde, avoid modern clothing').
+Seed Locking (Stable Diffusion): Save the seed from a perfect character image and reuse it for subsequent scenes featuring that character.
+DALL-E 3 Limitation: DALL-E 3 does not support seed locking. Use Stable Diffusion XL locally for maximum character consistency.
+Reference Image Injection (advanced): Some models (SDXL with IP-Adapter, Midjourney v6) accept a reference image to anchor character appearance.
+
+
+7. Text-to-Speech — Deep Dive
+
+Option A: Single Narrator Voice
+One consistent AI voice reads all narration and dialogue. Simpler, cheaper, and gives an audiobook feel similar to professionally produced audiobooks.
+
+
+Option B: Multi-Voice (Narrator + Characters)
+Different voices are assigned to the narrator and up to 5–6 named characters. Dialogue is attributed to character voices; narration uses the default narrator voice. This creates a dramatic radio-play feel.
+
+
+
+8. Video Assembly
+
+FFmpeg Pipeline
+FFmpeg is the industry standard free video processing tool. The Python script generates an FFmpeg command for each scene (image + audio → clip), then concatenates all clips into the final MP4. No video editing software is needed.
+
+Scene Clip Creation
+Each approved image is scaled to 1920×1080 (padding with blurred background if aspect ratio differs)
+Image is held for the exact duration of its audio track
+Optional Ken Burns effect: slow 1.05x zoom over duration adds cinematic motion
+Optional cross-fade transition: 0.5s fade between scenes
+
+Final Output Specs
+
+
+Chapter Markers
+The video assembly stage can optionally embed chapter markers (using FFmpeg metadata) that match the book's chapter structure. This allows navigation in VLC, QuickTime, or any chapter-aware player — just like a professional audiobook.
+
+9. Cost Analysis: Free vs Paid APIs
+
+9.1 Free / Open-Source Options
+
+
+Free Stack Cost for a Novel (300–500 pages)
+
+
+Free Stack Pros & Cons
+PRO: Zero ongoing cost after hardware investment
+PRO: Fully private — your book text never leaves your computer
+PRO: Stable Diffusion gives best character consistency (seed locking)
+PRO: No API rate limits — run as many images as you want
+CON: Requires dedicated GPU (RTX 3080+ recommended, ~$400–$700 used)
+CON: Local LLMs (Llama 3.1 70B) are slower and less precise than GPT-4o for complex scene understanding
+CON: Local TTS (Coqui, Piper) sounds more robotic than ElevenLabs or OpenAI TTS
+CON: Setup complexity is significantly higher (model downloads, CUDA drivers, etc.)
+
+
+9.2 Paid API Options
+
+Per-Component API Pricing
+
+
+Full Paid Stack Cost Estimates
+
+
+Paid API Pros & Cons
+PRO: Dramatically better quality — GPT-4o scene splitting is far more accurate
+PRO: ElevenLabs produces near-human narration quality
+PRO: DALL-E 3 follows complex scene descriptions with high fidelity
+PRO: No GPU required — runs on any laptop
+PRO: Processing time is hours, not days
+CON: Ongoing cost per book (small but real)
+CON: Book text is sent to third-party servers (privacy consideration for unpublished works)
+CON: DALL-E 3 has content filters that may block some fantasy/action scenes
+CON: API rate limits may slow down large batches
+
+10. Self-Hosted vs Cloud Deployment
+
+10.1 Self-Hosted (Local Machine)
+
+Minimum Requirements (Paid API Stack — No Local AI)
+
+Recommended Requirements (Free Stack — Local AI)
+
+Local Self-Hosting Pros & Cons
+PRO: Zero cloud cost — pay once for hardware
+PRO: Fully private — nothing leaves your machine
+PRO: No internet dependency (after model download)
+PRO: Unlimited processing — no rate limits
+CON: Upfront hardware cost ($400–$1500 for GPU)
+CON: Complex setup (CUDA, model downloads, dependency management)
+CON: Processing time is long — a novel may take 3–7 days of GPU time
+CON: Your machine is occupied during processing
+
+
+10.2 Cloud Deployment
+
+Option A: Cloud GPU Instance (e.g. RunPod, Vast.ai, Lambda Labs)
+Rent a GPU cloud instance by the hour. Upload your book, run the pipeline, download the output. Best for occasional use without owning a GPU.
+
+Option B: Fully Serverless (API-Only, No GPU)
+Use only paid cloud APIs (GPT-4o, DALL-E 3, ElevenLabs) and run the orchestration Python script on your laptop. The laptop does no heavy computation — it just makes API calls and downloads results.
+Hardware needed: Any laptop made after 2018
+Processing time for a novel: 4–12 hours (API calls + review time)
+Total cost: $10–$130 per novel (see Section 9.2)
+This is the recommended starting point for most users
+
+
+11. Recommended Stack (Decision)
+
+Based on your requirements — quality first, personal use, Python, flexible image style, interactive image approval — here is the recommended stack:
+
+
+Upgrade Path
+Start: OpenAI TTS HD (single voice) → Upgrade when: you want character voices
+Upgrade TTS to: ElevenLabs Creator (multi-voice, $22/month)
+Start: DALL-E 3 for images → Upgrade when: you want seed-locked character consistency
+Upgrade images to: Stable Diffusion XL local (requires GPU purchase)
+Start: Local processing on laptop → Upgrade when: you want faster batch processing
+Upgrade hosting to: RunPod GPU cloud (rent by hour)
+
+Why This Stack?
+GPT-4o produces the most accurate scene splitting of any available model
+DALL-E 3 handles complex scene descriptions better than older SD models
+OpenAI TTS HD 'onyx' voice sounds professional and natural for long-form narration
+Gradio gives you a clean browser-based image review UI with zero frontend coding
+FFmpeg is battle-tested, free, and produces perfect output quality
+The entire stack runs on any modern laptop with a stable internet connection
+
+12. Development Roadmap
+
+Phase 1 — Core Pipeline (Weeks 1–3)
+Set up Python project structure, virtual environment, config system
+Stage 1: PDF text extraction with PyMuPDF
+Stage 2: Text cleaning and chapter detection
+Stage 3: Scene splitting with GPT-4o
+Stage 4: TTS generation with OpenAI TTS HD
+Basic console output — verify pipeline works end to end
+
+Phase 2 — Image Generation (Weeks 3–5)
+Stage 5: Image prompt generation with GPT-4o
+Stage 6: Image generation with DALL-E 3
+Build Gradio review UI: display image + scene text + approve/reject buttons
+Implement prompt editing and regeneration in the review UI
+Save approved images to project folder
+
+Phase 3 — Video Assembly (Weeks 5–6)
+Stage 8: FFmpeg video assembly script
+Implement Ken Burns zoom effect
+Implement cross-fade transitions between scenes
+Embed chapter markers in output MP4
+End-to-end test with a short story (50 pages)
+
+Phase 4 — Polish & Quality (Weeks 7–8)
+Test with a full novel (300–500 pages)
+Character Bible JSON system for consistency
+Style Profile system for flexible image styles
+Pipeline resume capability (skip already-processed stages)
+Error handling and retry logic for API failures
+Cost tracking: display running API spend during processing
+
+Phase 5 — Enhancements (Future)
+ElevenLabs multi-voice integration
+Stable Diffusion XL local image generation
+Background music layer (royalty-free ambient music per scene mood)
+Subtitle/caption overlay on video
+
+13. Risks & Mitigations
+
+
+
+
+— End of Document —
